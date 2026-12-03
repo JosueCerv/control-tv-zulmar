@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1a2b">
+<meta name="robots" content="noindex">
+<title>Control TV Zulmar</title>
+<style>
+  :root { --fondo: #0e1a2b; --tarjeta: #16263d; --borde: #243a58; --tinta: #f5f3ee; --suave: #a9b6c8; --oro: #e3b04b; --ok: #3bb273; --mal: #e2456f; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom)); }
+  main { max-width: 560px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 14px; margin: 4px 0 18px; }
+  header img { width: 58px; height: 58px; border-radius: 50%; box-shadow: 0 0 0 3px var(--oro); background: #fff; }
+  h1 { font-size: 22px; line-height: 1.15; margin: 0; }
+  header p { margin: 2px 0 0; color: var(--suave); font-size: 14px; }
+  h2 { font-size: 15px; font-weight: 600; color: var(--suave); margin: 26px 0 10px; }
+  .estado { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 16px; padding: 14px 16px; display: flex; gap: 12px; align-items: center; }
+  .punto { width: 12px; height: 12px; border-radius: 50%; background: #67768a; flex: none; }
+  .punto.ok { background: var(--ok); box-shadow: 0 0 0 4px rgba(59,178,115,.2); }
+  .punto.mal { background: var(--mal); }
+  .estado b { display: block; }
+  .estado span { color: var(--suave); font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .op { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 12px 12px 11px; text-align: left; min-height: 64px; }
+  .op b { display: block; font-size: 16px; }
+  .op small { color: var(--suave); font-size: 13px; }
+  .op.ancha { grid-column: 1 / -1; }
+  .op.sel { border-color: var(--oro); background: #2a2a22; box-shadow: inset 0 0 0 1px var(--oro); }
+  .op.sel small { color: #e8d4a6; }
+  .fila { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+  .fila .op { text-align: center; min-height: 48px; padding: 10px 6px; }
+  textarea { width: 100%; font: inherit; font-size: 16px; color: var(--tinta); background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 12px; resize: vertical; min-height: 72px; }
+  .acciones { display: flex; gap: 8px; margin-top: 8px; }
+  .btn { flex: 1; border: 0; border-radius: 12px; padding: 13px 10px; font-weight: 600; background: var(--oro); color: #1d1a10; min-height: 48px; }
+  .btn.sec { background: transparent; border: 1px solid var(--borde); color: var(--tinta); }
+  button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid #8fd0ff; outline-offset: 2px; }
+  #aviso { position: fixed; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); max-width: 528px; margin: 0 auto; background: #f5f3ee; color: #17202c;
+    border-radius: 14px; padding: 13px 16px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.4); transform: translateY(140%); transition: transform .25s ease; }
+  #aviso.ver { transform: none; }
+  #clave { display: none; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 16px; padding: 16px; }
+  #clave input { width: 100%; font-size: 16px; padding: 12px; border-radius: 12px; border: 1px solid var(--borde); background: var(--fondo); color: var(--tinta); margin: 10px 0; }
+  .pie { color: var(--suave); font-size: 13px; margin-top: 26px; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { #aviso { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="logo.png" alt="">
+    <div><h1>TV de la oficina</h1><p>Transporte Internacional Zulmar, C.A.</p></div>
+  </header>
+
+  <section id="clave">
+    <b>Escribe la clave del control</b>
+    <input id="claveTxt" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="zulmar-…">
+    <button class="btn" id="claveOk">Entrar</button>
+  </section>
+
+  <div id="panel">
+    <div class="estado"><div class="punto" id="punto"></div><div><b id="estadoTit">Buscando la TV…</b><span id="estadoSub">un momento</span></div></div>
+
+    <h2>Decoración</h2>
+    <div class="grid" id="temas"></div>
+
+    <h2>Fondo</h2>
+    <div class="fila" id="cielos"></div>
+
+    <h2>Velocidad del camión</h2>
+    <div class="fila" id="velocidades"></div>
+
+    <h2>Frase de abajo</h2>
+    <textarea id="frase" maxlength="160" placeholder="Bienvenidos · Transporte Internacional Zulmar, C.A."></textarea>
+    <div class="acciones">
+      <button class="btn" id="guardarFrase">Poner esta frase</button>
+      <button class="btn sec" id="fraseOriginal">Frase original</button>
+    </div>
+
+    <h2>Todo como venía</h2>
+    <button class="btn sec" style="width:100%" id="todoAuto">Volver todo a automático</button>
+
+    <p class="pie">Los cambios llegan a la TV en menos de 20 segundos.<br>La TV los guarda aunque se apague.</p>
+  </div>
+</main>
+<div id="aviso" role="status"></div>
+
+<script>
+{
+  const NTFY = 'https://ntfy.sh/';
+  const TEMAS = [
+    ['auto', 'Automático', 'Cambia solo según la fecha', true],
+    ['ninguno', 'Sin decoración', 'Solo el camión'],
+    ['navidad', 'Navidad', '1 dic – 6 ene'],
+    ['anonuevo', 'Año Nuevo', '26 dic – 2 ene'],
+    ['carnaval', 'Carnaval', 'Semana de Carnaval'],
+    ['amor', 'Amor y Amistad', '12 – 14 feb'],
+    ['madre', 'Día de las Madres', 'Semana de mayo'],
+    ['padre', 'Día del Padre', 'Semana de junio'],
+    ['venezuela', 'Venezuela', '1 – 5 julio'],
+    ['colombia', 'Colombia', '16 – 20 julio']
+  ];
+  const NOMBRE = Object.fromEntries(TEMAS.map(t => [t[0], t[1]]));
+  const CIELOS = [['auto', 'Según hora'], ['manana', 'Mañana'], ['tarde', 'Tarde'], ['noche', 'Noche']];
+  const VELS = [[90, 'Lento'], [0, 'Normal'], [200, 'Rápido']];
+  const $ = id => document.getElementById(id);
+  let ajustes = { tema: 'auto', cielo: 'auto', mensaje: '', velocidad: 0 };
+  let canal = '';
+  let esperando = 0;
+
+  // la clave viene en el enlace (#zulmar-...) o quedó guardada en este celular
+  try { canal = (location.hash || '').slice(1) || localStorage.getItem('zulmar-canal') || ''; } catch (e) { canal = (location.hash || '').slice(1); }
+  if (!/^zulmar-[a-z0-9]{10,}$/.test(canal)) canal = '';
+
+  function aviso(txt) { const a = $('aviso'); a.textContent = txt; a.classList.add('ver'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('ver'), 3500); }
+
+  function opcion(cont, valor, actual, tit, sub, ancha) {
+    const b = document.createElement('button');
+    b.className = 'op' + (valor === actual ? ' sel' : '') + (ancha ? ' ancha' : '');
+    const t = document.createElement('b'); t.textContent = tit; b.appendChild(t);
+    if (sub) { const s = document.createElement('small'); s.textContent = sub; b.appendChild(s); }
+    b.setAttribute('aria-pressed', valor === actual);
+    cont.appendChild(b); return b;
+  }
+  function dibujar() {
+    const t = $('temas'); t.innerHTML = '';
+    TEMAS.forEach(([id, tit, sub, ancha]) => opcion(t, id, ajustes.tema, tit, sub, ancha).onclick = () => enviar({ tema: id }, tit));
+    const c = $('cielos'); c.innerHTML = '';
+    CIELOS.forEach(([id, tit]) => opcion(c, id, ajustes.cielo, tit).onclick = () => enviar({ cielo: id }, 'Fondo: ' + tit));
+    const v = $('velocidades'); v.innerHTML = '';
+    VELS.forEach(([n, tit]) => opcion(v, n, ajustes.velocidad || 0, tit).onclick = () => enviar({ velocidad: n }, 'Velocidad: ' + tit));
+    if (document.activeElement !== $('frase')) $('frase').value = ajustes.mensaje || '';
+  }
+
+  async function enviar(cambio, que) {
+    const nuevos = Object.assign({}, ajustes, cambio);
+    try {
+      const r = await fetch(NTFY + canal, { method: 'POST', body: JSON.stringify({ ajustes: nuevos, desde: 'celular' }) });
+      if (!r.ok) throw new Error(r.status);
+      ajustes = nuevos; dibujar();
+      aviso('Enviado: ' + que + '. La TV lo pone en unos segundos…');
+      esperando = Date.now();
+    } catch (e) { aviso('No se pudo enviar. Revisa el internet del celular.'); }
+  }
+
+  // ¿qué dice la TV? (último reporte en el canal -tv)
+  async function revisarTV() {
+    if (!canal) return;
+    try {
+      const r = await fetch(NTFY + canal + '-tv/json?poll=1&since=12h');
+      const lineas = (await r.text()).split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } });
+      const ult = lineas.filter(m => m && m.event === 'message').pop();
+      if (!ult) { estado('mal', 'La TV no ha respondido', 'Revisa que esté prendida con la app abierta'); return; }
+      const d = JSON.parse(ult.message);
+      const min = Math.round((Date.now() / 1000 - ult.time) / 60);
+      const reciente = min <= 20;
+      estado(reciente ? 'ok' : 'mal', reciente ? 'TV conectada' : 'La TV no responde hace ' + horas(min),
+        'Mostrando: ' + (NOMBRE[d.tema] || 'Sin decoración') + (d.ajustes && d.ajustes.tema === 'auto' ? ' (automático)' : '') + ' · ' + (min < 1 ? 'ahora' : 'hace ' + horas(min)));
+      if (esperando && ult.time * 1000 >= esperando - 2000) { aviso('✓ La TV ya lo está mostrando'); esperando = 0; }
+      if (!esperando && d.ajustes) { ajustes = Object.assign(ajustes, d.ajustes); dibujar(); }
+    } catch (e) { estado('mal', 'Sin conexión', 'Revisa el internet del celular'); }
+  }
+  function horas(min) { return min < 60 ? min + ' min' : Math.round(min / 60) + ' h'; }
+  function estado(cls, tit, sub) { $('punto').className = 'punto ' + cls; $('estadoTit').textContent = tit; $('estadoSub').textContent = sub; }
+
+  $('guardarFrase').onclick = () => { const f = $('frase').value.trim(); enviar({ mensaje: f }, f ? 'frase nueva' : 'frase original'); };
+  $('fraseOriginal').onclick = () => { $('frase').value = ''; enviar({ mensaje: '' }, 'frase original'); };
+  $('todoAuto').onclick = () => enviar({ tema: 'auto', cielo: 'auto', mensaje: '', velocidad: 0 }, 'todo automático');
+  $('claveOk').onclick = () => {
+    const c = $('claveTxt').value.trim().toLowerCase();
+    if (!/^zulmar-[a-z0-9]{10,}$/.test(c)) { aviso('Esa clave no es válida'); return; }
+    canal = c; iniciar();
+  };
+
+  function iniciar() {
+    if (!canal) { $('clave').style.display = 'block'; $('panel').style.display = 'none'; return; }
+    try { localStorage.setItem('zulmar-canal', canal); } catch (e) {}
+    if (location.hash) history.replaceState(null, '', location.pathname);   // la clave no queda a la vista
+    $('clave').style.display = 'none'; $('panel').style.display = 'block';
+    dibujar(); revisarTV();
+    setInterval(() => revisarTV(), esperando ? 4000 : 8000);
+  }
+  iniciar();
+}
+</script>
+</body>
+</html>
